@@ -1,0 +1,55 @@
+index,hero,role,win_rate
+1,D.Mon,Tank,0.48200000000000004
+2,D.Va,Tank,0.45799999999999996
+3,Domina,Tank,0.535
+4,Doomfist,Tank,0.514
+5,Hazard,Tank,0.511
+6,Junker Queen,Tank,0.5379999999999999
+7,Mauga,Tank,0.494
+8,Orisa,Tank,0.45899999999999996
+9,Ramattra,Tank,0.485
+10,Reinhardt,Tank,0.5379999999999999
+11,Roadhog,Tank,0.47600000000000003
+12,Sigma,Tank,0.501
+13,Winston,Tank,0.526
+14,Wrecking Ball,Tank,0.502
+15,Zarya,Tank,0.47200000000000003
+16,Anran,Damage,0.507
+17,Ashe,Damage,0.499
+18,Bastion,Damage,0.461
+19,Cassidy,Damage,0.47100000000000003
+20,Echo,Damage,0.495
+21,Emre,Damage,0.47
+22,Freja,Damage,0.474
+23,Genji,Damage,0.525
+24,Hanzo,Damage,0.5
+25,Junkrat,Damage,0.521
+26,Mei,Damage,0.531
+27,Pharah,Damage,0.524
+28,Reaper,Damage,0.51
+29,Shion,Damage,0.483
+30,Sierra,Damage,0.502
+31,Sojourn,Damage,0.45
+32,Soldier: 76,Damage,0.48100000000000004
+33,Symmetra,Damage,0.5429999999999999
+34,Torbjörn,Damage,0.565
+35,Tracer,Damage,0.502
+36,Vendetta,Damage,0.544
+37,Venture,Damage,0.532
+38,Widowmaker,Damage,0.48
+39,Ana,Support,0.475
+40,Baptiste,Support,0.47200000000000003
+41,Brigitte,Support,0.534
+42,Doctrine,Support,0.51
+43,Illari,Support,0.514
+44,Jetpack Cat,Support,0.484
+45,Juno,Support,0.51
+46,Kiriko,Support,0.47200000000000003
+47,Lifeweaver,Support,0.489
+48,Lúcio,Support,0.515
+49,Mercy,Support,0.496
+50,Mizuki,Support,0.506
+51,Moira,Support,0.502
+52,Sombra,Support,0.502
+53,Wuyang,Support,0.51
+54,Zenyatta,Support,0.542

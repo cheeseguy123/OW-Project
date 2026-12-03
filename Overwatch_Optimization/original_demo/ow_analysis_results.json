@@ -1,0 +1,245 @@
+{
+  "n": 54,
+  "role_counts": {
+    "Tank": 15,
+    "Damage": 23,
+    "Support": 16
+  },
+  "n_pairs": 1326,
+  "n_teams": 455400,
+  "mu": 0.5000611165792528,
+  "fit_rmse": 0.007112419019736116,
+  "fit_weighted_rmse": 0.006066016461378037,
+  "eig_min": -0.1489206823868388,
+  "eig_max": 0.1116599638128328,
+  "eig_positive": 26,
+  "eig_negative": 27,
+  "results": {
+    "0": {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Vendetta",
+        "Juno",
+        "Mizuki"
+      ],
+      "score": 0.5007654943896473,
+      "linear": 0.5007654943896473,
+      "synergy": 0.0012048311725330664,
+      "min_sample": 2087.7868,
+      "index": 114559
+    },
+    "0.25": {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Venture",
+        "Jetpackcat",
+        "Lucio"
+      ],
+      "score": 0.5028568698811919,
+      "linear": 0.5004778683213681,
+      "synergy": 0.009516006239295594,
+      "min_sample": 802.5606,
+      "index": 114668
+    },
+    "0.5": {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Venture",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5052621358539074,
+      "linear": 0.5004499465642296,
+      "synergy": 0.009624378579355714,
+      "min_sample": 802.5606,
+      "index": 114635
+    },
+    "1": {
+      "team": [
+        "Junkerqueen",
+        "Pharah",
+        "Vendetta",
+        "Mercy",
+        "Sombra"
+      ],
+      "score": 0.5102544405898585,
+      "linear": 0.5001065551102938,
+      "synergy": 0.010147885479564616,
+      "min_sample": 2087.7868,
+      "index": 175307
+    },
+    "2": {
+      "team": [
+        "Junkerqueen",
+        "Pharah",
+        "Vendetta",
+        "Mercy",
+        "Sombra"
+      ],
+      "score": 0.520402326069423,
+      "linear": 0.5001065551102938,
+      "synergy": 0.010147885479564616,
+      "min_sample": 2087.7868,
+      "index": 175307
+    },
+    "4": {
+      "team": [
+        "Junkerqueen",
+        "Pharah",
+        "Vendetta",
+        "Mercy",
+        "Sombra"
+      ],
+      "score": 0.5406980970285523,
+      "linear": 0.5001065551102938,
+      "synergy": 0.010147885479564616,
+      "min_sample": 2087.7868,
+      "index": 175307
+    }
+  },
+  "baseline_scored_at_gamma1": 0.5019703255621805,
+  "greedy_initial": [
+    "Dva",
+    "Mei",
+    "Pharah",
+    "Brigitte",
+    "Lucio"
+  ],
+  "greedy_initial_score": 0.5093950136334475,
+  "greedy_local": [
+    "Dva",
+    "Venture",
+    "Pharah",
+    "Brigitte",
+    "Lucio"
+  ],
+  "greedy_local_score": 0.5100743251435853,
+  "rand_mean": 0.5001121734854692,
+  "rand_std": 0.002046248702657281,
+  "top": [
+    {
+      "team": [
+        "Junkerqueen",
+        "Pharah",
+        "Vendetta",
+        "Mercy",
+        "Sombra"
+      ],
+      "score": 0.5102544405898584
+    },
+    {
+      "team": [
+        "Junkerqueen",
+        "Pharah",
+        "Vendetta",
+        "Lucio",
+        "Sombra"
+      ],
+      "score": 0.5102219188907808
+    },
+    {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Venture",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5100743251435853
+    },
+    {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Venture",
+        "Jetpackcat",
+        "Lucio"
+      ],
+      "score": 0.5099938745606637
+    },
+    {
+      "team": [
+        "Junkerqueen",
+        "Pharah",
+        "Vendetta",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5096883949046649
+    },
+    {
+      "team": [
+        "Dva",
+        "Mei",
+        "Pharah",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5093950136334475
+    },
+    {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Vendetta",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5093819387681815
+    },
+    {
+      "team": [
+        "Dva",
+        "Echo",
+        "Pharah",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5092573227255907
+    },
+    {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Widowmaker",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5092242335027903
+    },
+    {
+      "team": [
+        "Dva",
+        "Pharah",
+        "Sojourn",
+        "Brigitte",
+        "Lucio"
+      ],
+      "score": 0.5091793066864077
+    }
+  ],
+  "threshold200": {
+    "team": [
+      "Junkerqueen",
+      "Pharah",
+      "Vendetta",
+      "Mercy",
+      "Sombra"
+    ],
+    "score": 0.5102544405898585,
+    "linear": 0.5001065551102938,
+    "synergy": 0.010147885479564616,
+    "min_sample": 2087.7868,
+    "index": 175307
+  },
+  "valid_count200": 455400,
+  "num_pairs_lt200": 0,
+  "min_pair_weight": 493.8901,
+  "max_pair_weight": 53550.3441,
+  "spectral_norm": 0.1489206823868388,
+  "synergy_mean": -9.628631058212142e-17,
+  "synergy_sd": 0.0071124190197361156
+}

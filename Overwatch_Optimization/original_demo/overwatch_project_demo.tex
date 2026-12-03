@@ -1,0 +1,227 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.83in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,float,hyperref,array,xcolor}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.07}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\hypersetup{colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\pp}{\,\mathrm{pp}}
+\title{\vspace{-0.7cm}\textbf{Optimizing Overwatch Team Compositions\\with Pairwise Matrices and Binary Quadratic Programming}\\[3pt]\large An Exploratory Numerical Study}
+\author{APPM 3310 --- Fall 2026\\\emph{Demonstration report; replace with actual authors and contributions}}
+\date{November 26, 2026}
+\begin{document}
+\maketitle
+\vspace{-0.35cm}
+\begin{abstract}
+We study whether incorporating pairwise interactions changes the selection of a five-hero Overwatch team relative to selecting heroes on their individual estimated strengths alone. A supplied Counterwatch table provides 1,431 adjusted win-rate observations for the 1,431 unordered pairs of 54 named heroes. We form a symmetric matrix of these observations and fit an additive least-squares model to separate hero-specific components from pair residuals. We then optimize a binary quadratic objective subject to one Tank, two Damage, and two Support slots, using the roles recorded in the dataset. Exhaustive enumeration of 455,400 feasible lineups establishes the exact optimum of \emph{our defined model}. A forward greedy algorithm and a one-swap local search provide approximate benchmarks. The optimum differs from that of the additive-only model. Spectral analysis confirms that the estimated interaction matrix is indefinite, explaining why ordinary convex optimization arguments cannot directly solve the relaxed maximization problem. These values are exploratory, \emph{not calibrated predictions of five-hero win probabilities}; no independent lineup-level observations were available for validation.
+\end{abstract}
+\textbf{Attribution.} This is an example written for planning and study, not a statement of work carried out by particular students. Replace this line with accurate group-member contributions before any submission.
+
+\section{Introduction and Research Question}
+Team selection is a natural example of a discrete optimization problem: every hero is either included or excluded, and feasible teams must respect composition rules. A model based only on individual hero performance chooses the strongest heroes within each role independently. However, individual choices can interact: two otherwise strong heroes may have weak complementary abilities, while a moderately strong hero may improve the effectiveness of several teammates simultaneously. Pairwise interactions therefore provide a plausible extension of an additive ranking model.
+
+The research question is: \emph{To what extent do empirically estimated pair interactions change the optimum of a constrained five-hero composition problem, and can simpler algorithms recover the exact optimum?} This investigation focuses on three deliverables. First, we construct a reproducible matrix from a public pairwise dataset. Second, we define and solve a role-constrained quadratic model. Third, we examine approximation quality, sample-size robustness, sensitivity to interaction weight, and the eigenvalue structure of the matrix. Unlike a gameplay recommendation system, the aim is to understand what the mathematics actually supports.
+
+Pisinger's survey of the quadratic knapsack problem~\cite{pisinger} motivates the use of binary quadratic objectives and the distinction between exact enumeration, heuristics, and relaxations. Our role-cardinality equalities produce a structured variant, rather than the ordinary single-capacity knapsack problem. The numerical analysis below is our own illustrative implementation of this framework, not a reproduction of algorithms or experimental results from the survey.
+
+\section{Data, Definitions, and Assumptions}
+The supplied file \texttt{counterwatch\_pairs\_all.csv} has nine columns: \texttt{hero\_1}, \texttt{hero\_1\_role}, \texttt{hero\_1\_id}, \texttt{hero\_2}, \texttt{hero\_2\_role}, \texttt{hero\_2\_id}, \texttt{win\_rate}, \texttt{shrunk\_win\_rate}, and \texttt{reported\_total\_matches}. A \emph{shrunk win rate} is an adjusted pair statistic. We use that supplied number as-is; we did not reconstruct Counterwatch's adjustment procedure. The original web material identified the underlying snapshot as November 4, 2026~\cite{cw}, although the CSV itself should be archived with its extraction date and original HTML for full reproducibility.
+
+There are $n=54$ distinct named heroes, with $15$ labeled Tank, $23$ Damage, and $16$ Support. Each unordered hero pair appears exactly once: $\binom{54}{2}=1431$. Importantly, the table contains a category assignment for each hero that may differ from the reader's recollection of earlier game versions; all optimization constraints in this report follow the supplied data, not an independently verified current roster. In particular, the extracted dataset labels \texttt{Sombra} as Support. Potential role reclassifications should be investigated when adapting the project to live gameplay.
+
+Let $W\in\R^{54\times54}$ be defined by
+\begin{equation}
+ W_{ij}=W_{ji}=w_{ij}\quad (i\ne j),\qquad W_{ii}=0,
+ \label{eq:W}
+\end{equation}
+where $w_{ij}$ is the reported \texttt{shrunk\_win\_rate}. The zero diagonal means ``not observed or not applicable,'' \emph{not} a zero win probability. A companion matrix $N_{ij}$ stores the reported match-count weight for each pair. The reported counts contain fractional values, so they should not automatically be interpreted as literal counts of independent matches. We store them without rounding.
+
+An important modeling decision concerns pairs of two Tanks. Such pairs are present in the raw data but are impossible on a team constrained to one Tank. We omit these observations when fitting the additive baseline. This leaves $1431-\binom{15}{2}=1326$ admissible pair observations. We retain all role-compatible pair observations when fitting, regardless of sample size, and test the effect of a minimum-count restriction later.
+
+\section{Deriving Individual Effects and Pair Residuals}
+\subsection{A matrix least-squares decomposition}
+We do not have a separate, consistent table of individual hero win rates for all 54 heroes. It would therefore be unsupported to call an arbitrary average of pair win rates a measured solo contribution. Instead, we construct a clearly labeled \emph{fitted individual-effect baseline} from the pair table itself. For every admissible pair $(i,j)$, define
+\begin{equation}
+ w_{ij}=\mu+a_i+a_j+e_{ij},\qquad i<j,
+ \label{eq:additive}
+\end{equation}
+where $\mu$ is a common intercept, $a_i$ represents the fitted contribution of hero $i$ to observed pair results, and $e_{ij}$ is the residual not explained by these two hero effects. Residuals may reflect interaction, selection bias, map distribution, player skill, or data noise. Hence the residual is an \emph{operational proxy} for synergy, not a causal effect.
+
+Let $m=1326$, let $y\in\R^m$ collect all admissible $w_{ij}$, and let $A\in\R^{m\times(n+1)}$ have first column $\one$ and, for each pair row $(i,j)$, ones in the columns associated with $a_i$ and $a_j$. Then
+\begin{equation}
+ y=A\begin{pmatrix}\mu\\a\end{pmatrix}+e.
+ \label{eq:design}
+\end{equation}
+We solve the constrained least-squares problem
+\begin{equation}
+ \min_{\mu,a}\left\|y-A\begin{pmatrix}\mu\\a\end{pmatrix}\right\|_2^2
+ \quad\text{subject to}\quad \one^Ta=0.
+ \label{eq:ls}
+\end{equation}
+The sum-zero constraint fixes the otherwise ambiguous offset between $\mu$ and the individual coefficients. To implement it, write $a=Z\theta$ where
+\begin{equation}
+ Z=\begin{pmatrix}I_{n-1}\\-\one_{n-1}^T\end{pmatrix},\qquad \theta\in\R^{n-1}.
+\end{equation}
+Let $B=[\one\ \ A_{\mathrm{hero}}Z]$, so the computed coefficients are $\widehat\beta=\arg\min_\beta\|B\beta-y\|_2$. This can be found by a numerically stable least-squares routine (QR or SVD-based) rather than explicitly forming $(B^TB)^{-1}$.
+
+\subsection{Defining the interaction matrix}
+After fitting the individual effects, we define
+\begin{equation}
+ S_{ij}=S_{ji}=w_{ij}-(\widehat\mu+\widehat a_i+\widehat a_j)
+ \quad\text{for admissible }i\ne j,\qquad S_{ii}=0.
+ \label{eq:S}
+\end{equation}
+For Tank--Tank cells, also set $S_{ij}=0$ because those pairs cannot coexist in feasible solutions. This is a convenient matrix encoding, not an observation of zero synergy. A selected vector never has two Tank coordinates equal to one, so these entries make no contribution to the objective.
+
+The fitted intercept is $\widehat\mu=0.500061$ and the unweighted root-mean-squared pair residual is $0.007112$ (about $0.711$ percentage points). By construction, the mean residual of the admissible training rows is essentially zero. Nevertheless, individual large positive or negative residuals can substantially influence which five-hero composition scores highest. A residual that differs from zero is not itself proof of a meaningful gameplay interaction.
+
+\section{Constrained Binary Quadratic Optimization}
+Let $T,D,H$ be index sets for Tank, Damage, and Support. Let $x\in\{0,1\}^{54}$ indicate whether each hero is selected. The full team's constraints are
+\begin{equation}
+ \sum_{i\in T}x_i=1,\qquad
+ \sum_{i\in D}x_i=2,\qquad
+ \sum_{i\in H}x_i=2.
+ \label{eq:roles}
+\end{equation}
+We define the model-score index
+\begin{equation}
+ \boxed{F_\gamma(x)=\widehat\mu+\frac15a^Tx+\frac{\gamma}{20}x^TSx,\quad x\text{ satisfying \eqref{eq:roles}}.}
+ \label{eq:opt}
+\end{equation}
+Here $\gamma\ge0$ controls the importance of residual interactions. Because a valid team contains five heroes and ten distinct unordered pairs,
+\begin{equation}
+ F_\gamma(x)=\widehat\mu+\underbrace{\frac15\sum_{i:x_i=1}a_i}_{\text{mean individual effect}}
+ +\gamma\underbrace{\frac1{10}\sum_{i<j:x_ix_j=1}S_{ij}}_{\text{mean residual across ten pairs}}.
+ \label{eq:average}
+\end{equation}
+This scaling keeps both contributions on an average-per-component basis. It is a \emph{choice of scoring convention}; it is not a formula supplied by Counterwatch, and $F_\gamma$ is \emph{not calibrated as a five-hero win probability}. The factor $1/20$ is necessary because $x^TSx$ counts every off-diagonal pair twice and a five-hero team contains ten pairs. This is the original proposal's $b^Tx+\frac12x^TSx$ form after appropriate rescaling of $b$ and $S$.
+
+The additive-only baseline uses $\gamma=0$. It selects heroes independently by their fitted $a_i$ within each role. The main quadratic model uses $\gamma=1$; changing $\gamma$ tests how much the optimizer depends on the assumed relative weight of interactions.
+
+\subsection{Why quadratic and why nonconvex?}
+Since $x_i x_j=1$ if and only if both heroes are selected, $x^TSx$ naturally accounts for pairwise contributions. The matrix $S$ is symmetric. If the binary condition is relaxed to $x\in[0,1]^{54}$, the gradient and Hessian are
+\begin{equation}
+ \nabla F_\gamma(x)=\frac15a+\frac{\gamma}{10}Sx,\qquad
+ \nabla^2 F_\gamma(x)=\frac{\gamma}{10}S.
+\end{equation}
+At $\gamma>0$, concavity would require $S\preceq0$; however, our calculated matrix has both positive and negative eigenvalues. The relaxed problem is therefore nonconcave, and ordinary first-order optimality does not guarantee a global maximizer. In contrast, exhaustive search of the discrete feasible set gives an exact model optimum. A global solution of the continuous relaxation could yield an upper bound, but merely running a local continuous optimizer would not provide such a guarantee.
+
+\section{Algorithms and Computational Methods}
+\subsection{Exhaustive enumeration: exact model optimum}
+Every feasible composition has one of 15 Tanks, two of 23 Damage heroes, and two of 16 Supports. Hence the number of feasible selections is
+\begin{equation}
+ |\mathcal F|=\binom{15}{1}\binom{23}{2}\binom{16}{2}
+ =15\cdot253\cdot120=\boxed{455{,}400}.
+ \label{eq:count}
+\end{equation}
+For each composition, we calculate the individual mean and its ten residual pairs and retain the largest score. Because all $455{,}400$ feasible lineups are evaluated, the best result is a \emph{provable global optimum of the explicitly stated objective} for the fixed dataset and its assigned roles. This is practical at the size of the current problem, even though exhaustive enumeration scales poorly if roster size or composition size grows significantly.
+
+\subsection{Greedy construction and local improvement}
+As a fast approximation, we choose the Tank with the highest individual fitted effect and then add heroes in fixed slot order: Damage, Damage, Support, Support. At each step, we choose the available hero that maximizes the current partial-team score using the same linear and pair contributions. The partial-team score is a construction heuristic only: it does not correspond to a legal finished lineup until five heroes have been selected.
+
+We then apply a one-swap local search. Holding the team role counts fixed, test each replacement of a selected hero by another hero of the same role. Make the highest-scoring improving swap and repeat until no improving one-swap replacement exists. The resulting composition is a local optimum under single replacements, but may not be globally optimal. This is a concrete demonstration of the difference between an exact discrete optimizer and a heuristic.
+
+\subsection{Numerical implementation and reproducibility}
+The accompanying Python file \texttt{overwatch\_full\_analysis.py} uses \texttt{pandas} for the CSV, \texttt{numpy.linalg.lstsq} for least squares, \texttt{numpy.linalg.eigvalsh} for the eigenvalues, and \texttt{itertools.combinations} to enumerate teams. The code exports the pairwise matrix, the residual matrix, individual fitted effects, optimization-sensitivity results, and figures. A fixed random seed, 3310, is used only for selecting a reproducible illustrative subset of teams in the score histogram.
+
+\section{Examples and Numerical Results}
+\subsection{Main team comparison}
+Table~\ref{tab:teams} reports the two primary models and heuristic results. Model scores are multiplied by 100 to show a percentage-point \emph{scale}; they must not be interpreted as independently verified win chances.
+\begin{table}[H]\centering\small
+\caption{Exact and approximate compositions for the specified fitted model.}\label{tab:teams}
+\begin{tabular}{p{2.0cm}p{8.6cm}r}\toprule
+Method & Selected heroes (Tank; two Damage; two Support) & Model index\\\midrule
+Additive only ($\gamma=0$) & Dva; Pharah, Vendetta; Juno, Mizuki & $50.077$\\
+That team, rescored at $\gamma=1$ & Dva; Pharah, Vendetta; Juno, Mizuki & $50.197$\\
+Exact ($\gamma=1$) & Junkerqueen; Pharah, Vendetta; Mercy, Sombra & $51.025$\\
+Forward greedy & Dva; Mei, Pharah; Brigitte, Lucio & $50.940$\\
+Greedy plus local swaps & Dva; Venture, Pharah; Brigitte, Lucio & $51.007$\\\bottomrule
+\end{tabular}
+\end{table}
+The exact optimum has an index $51.025$ and the additive-only selected lineup has index $50.197$ when evaluated using the \emph{same} $\gamma=1$ quadratic score. Their difference is $0.828$ index percentage points. Thus including pair residuals changes the optimal team within the model, rather than merely increasing all scores equally. The local-search result, $51.007$, is approximately $0.018$ index percentage points below the exact optimum. This very small gap for one instance is not a general performance guarantee.
+
+The winning lineup's mean individual fitted effect is approximately $0.0107$ percentage points above the intercept, while its mean pair residual is about $1.0148$ percentage points. This decomposition explains why a team with slightly weaker individual-effect ranking can beat the additive-only composition. Notice that this should not be described as $51.025\%$ observed match wins: the components are fitted and rescaled, and the five-player outcome has not been measured.
+
+\subsection{Distribution of scores}
+Figure~\ref{fig:scores} plots score values for a seeded sample of $10,000$ valid teams. The bulk of teams cluster around the common intercept, with a long right tail containing the more compatible combinations. The exact optimum, computed from the entire feasible set, lies to the right of the typical sample. The dotted marker is the additive-only team evaluated under the quadratic model. The figure demonstrates that interactions create meaningful relative ordering in this numerical model.
+\begin{figure}[H]\centering\includegraphics[width=.87\linewidth]{ow_fig_scores.pdf}
+\caption{Sample of 10,000 valid lineups scored with $\gamma=1$. Markers compare the exact quadratic optimum and the additive-only selected composition evaluated under the same objective. These are model indices, not observed probabilities.}\label{fig:scores}\end{figure}
+
+\subsection{Sensitivity to the synergy multiplier}
+In Table~\ref{tab:gamma}, we maximize $F_\gamma$ separately for several values of $\gamma$. For each $\gamma$, the score scale itself changes, so scores across columns should not be interpreted as estimates of improving real-world gameplay. What matters most is the selected lineup and whether the optimizer is stable to the chosen weight.
+\begin{table}[H]\centering\small
+\caption{Optimizer sensitivity to interaction multiplier $\gamma$.}\label{tab:gamma}
+\begin{tabular}{cll}\toprule
+$\gamma$ & Tank; Damage pair; Support pair & Optimized index\\\midrule
+$0$ & Dva; Pharah/Vendetta; Juno/Mizuki & $50.077$\\
+$0.25$ & Dva; Pharah/Venture; Jetpackcat/Lucio & $50.286$\\
+$0.5$ & Dva; Pharah/Venture; Brigitte/Lucio & $50.526$\\
+$1$ & Junkerqueen; Pharah/Vendetta; Mercy/Sombra & $51.025$\\
+$2$ & Junkerqueen; Pharah/Vendetta; Mercy/Sombra & $52.040$\\
+$4$ & Junkerqueen; Pharah/Vendetta; Mercy/Sombra & $54.084$\\\bottomrule
+\end{tabular}
+\end{table}
+The optimized composition changes several times over $\gamma\in[0,1]$ but remains constant at the larger tested weights. Thus the result depends on the relative importance assigned to pair effects in the region near zero, and a conclusion that a particular team is ``best'' must always specify its objective and model parameters.
+\begin{figure}[H]\centering\includegraphics[width=.82\linewidth]{ow_fig_gamma.pdf}
+\caption{Optimized model-score index as a function of $\gamma$. This is the maximum of finitely many affine functions of $\gamma$, and is therefore piecewise linear and convex in the \emph{parameter} $\gamma$. This observation does not imply convexity in the decision vector $x$.}\label{fig:gamma}\end{figure}
+
+\subsection{Effects of filtering and sample sizes}
+The raw named-hero CSV contains 1,431 unordered pair entries, of which 1,326 can occur under one-Tank constraints. All 1,326 admissible records have a reported match weight above 200 (minimum approximately $493.89$), so applying a $200$-reported-match threshold removes \emph{no admissible pairs}. Unsurprisingly, the feasible set and optimum are unchanged. This is a useful negative robustness result: a threshold may sound conservative, but the relevant data must be inspected before claiming that it materially changes a computation.
+
+We do not treat the reported fractional weights as literal Bernoulli trial counts, and we do not convert them to standard errors without an explicit sampling interpretation. The much larger methodological concern is dependence: pair win rates may reuse the same matches and are influenced by the four other heroes in each recorded team. Such dependence matters for uncertainty estimation and causal interpretation.
+
+\section{Eigenvalues, Curvature, and Relaxation}
+Because $S=S^T$, the spectral theorem guarantees an orthogonal eigenvector basis and real eigenvalues. We computed the eigenvalues of the $54\times54$ residual matrix with inaccessible Tank--Tank entries set to zero. The minimum is approximately $-0.14892$, and the maximum is $0.11166$. There are $26$ positive and $27$ negative eigenvalues (the remaining eigenvalue is numerically near zero). Therefore $S$ is indefinite.
+
+\begin{figure}[H]\centering\includegraphics[width=.85\linewidth]{ow_fig_eigen.pdf}
+\caption{Ordered eigenvalues of the empirical residual matrix $S$. Both positive and negative eigenvalues occur. Setting impossible Tank--Tank interactions to zero is a modeling convention; spectral conclusions about that full matrix depend on this convention.}\label{fig:eig}\end{figure}
+
+For any real vector $x$, the Rayleigh quotient gives
+\begin{equation}
+ \lambda_{\min}(S)\,\|x\|_2^2\ \le\ x^TSx\ \le\ \lambda_{\max}(S)\,\|x\|_2^2.
+ \label{eq:rayleigh}
+\end{equation}
+Any feasible binary composition has exactly five ones, so $\|x\|_2^2=5$. Consequently,
+\begin{equation}
+ \frac1{20}x^TSx \le \frac14\lambda_{\max}(S)\approx0.027915.
+ \label{eq:bound}
+\end{equation}
+This is a mathematically valid but loose upper bound for the normalized interaction term. It does not satisfy the role constraints tightly and is not intended as a good algorithm for finding the best team. Nevertheless, it links the spectral theorem and quadratic-form inequalities directly to the optimization question.
+
+A continuous relaxation allows $0\le x_i\le1$ while preserving the three equality constraints. Every original binary team remains feasible for the relaxation, so the globally attained relaxed maximum, if computed, is at least as large as the integer optimum. A fractional solution generally cannot be played as a team. Since the relaxed maximization is nonconcave, local numerical solvers cannot by themselves certify the relaxed global maximum. We did not solve a certified global continuous relaxation in this demonstration.
+
+\section{Discussion and Limitations}
+The calculations support a limited but substantive conclusion: for the specified matrix construction and scoring convention, including fitted pair residuals changes the selected optimal lineup. Exhaustive enumeration also shows that a simple one-swap local improvement can come close to the global optimum on this particular instance. Together these results demonstrate the mathematical distinction between individual rankings, quadratic interaction models, and heuristic search.
+
+The exercise does \emph{not} establish that the selected team is objectively stronger in Overwatch. First, pairwise averages are observational and may depend on other teammates, opponents, ranks, maps, time periods, and the propensity of players to choose certain pairings. Second, the residual $e_{ij}$ represents an unexplained deviation from an additive statistical model; it cannot uniquely isolate ``synergy'' in the causal sense. Third, the five-hero score formula is a deliberately normalized index. There is no direct evidence in the supplied CSV that this index predicts five-hero wins or that the same interactions add across all teams. Fourth, hero-role labels and hero availability may shift across game versions, so any practical lineup must be verified against the relevant rules.
+
+The estimates $a$ and $S$ are fitted to the \emph{same pair data} that the optimizer exploits; selecting the largest score over hundreds of thousands of candidate teams amplifies the possibility of capitalizing on noise. An independent dataset containing full five-hero lineups and outcomes would allow held-out validation, calibration, and comparisons against rank-aware or map-aware baselines. Without that, comparisons here are internally mathematical, not external predictive tests.
+
+The sampling weights deserve further investigation. We used ordinary least squares to ensure a transparent mathematical method and simple interpretation. A weighted least-squares model, robust fitting, or regularized residual matrix could change the optimum. Cross-validating held-out \emph{pairs} would be possible with this CSV, but such testing would only assess reconstruction of pair measurements, not prediction of full-lineup victories. Ideally, one would use disjoint periods of raw match data and assess full-composition predictions on genuinely new matches.
+
+\section{Conclusions and Further Work}
+The symmetric pair table gives a practical application of matrix assembly, constrained least squares, quadratic forms, eigenvalues, and combinatorial optimization. We constructed $W$, fitted an additive decomposition, formed a residual matrix $S$, and optimized a five-hero role-constrained score exactly over $455{,}400$ candidates. The optimal quadratic composition differs from the additive-only lineup; a simple local-search heuristic nearly matches the exact score. The residual matrix has both positive and negative eigenvalues, explaining the nonconcave structure of the continuous relaxation.
+
+The next research steps would be to obtain independent hero-level and lineup-level observations, specify an interpretable probabilistic model, investigate weighted or regularized estimates, and compare exact enumeration with branch-and-bound or certified relaxations on larger instances. These extensions would move the project from a reproducible numerical exploration to a stronger assessment of predictive utility.
+
+\begin{thebibliography}{9}
+\bibitem{pisinger} D. Pisinger, ``The quadratic knapsack problem---a survey,'' \emph{Discrete Applied Mathematics}, vol. 155, no. 5, pp. 623--648, 2007. DOI: \href{https://doi.org/10.1016/j.dam.2006.08.007}{10.1016/j.dam.2006.08.007}.
+\bibitem{cw} Counterwatch, ``Overwatch hero statistics and best duos,'' \url{https://www.counterwatch.gg/stats/overwatch/best-duos/reinhardt}. Underlying user-supplied archived extraction; page indicated last update November 4, 2026.
+\bibitem{source} Supplied data file, \texttt{counterwatch\_pairs\_all.csv}, 1,431 named-hero pair records, accompanying this demonstration report.
+\end{thebibliography}
+
+\appendix
+\section{Reproducibility Checklist}
+Save \texttt{counterwatch\_pairs\_all.csv} and \texttt{overwatch\_full\_analysis.py} in one directory. Install Python packages using \texttt{python -m pip install numpy pandas matplotlib}; run \texttt{python overwatch\_full\_analysis.py}. The script regenerates CSVs, analysis JSON, figures, and the exact optimization numbers used in this report. To recompile the report, use \texttt{pdflatex overwatch\_project\_demo.tex} twice. Keep the original scraped HTML and collection time as provenance. Confirm that no intermediate processing has changed column meaning or role labels.
+
+\section{Illustrative Short Derivation}
+For three heroes with individual components $a_1,a_2,a_3$ and pair residuals $s_{12},s_{13},s_{23}$, the analogous three-person average-component score would be
+\[
+ \mu+\frac13(a_1+a_2+a_3)+\frac\gamma3(s_{12}+s_{13}+s_{23}).
+\]
+This makes clear that the quadratic terms are activated when \emph{both} endpoints of an edge are selected. More generally, for a $k$-hero team the pair-average scaling is $2/[k(k-1)]$ times the sum over $i<j$ or $1/[k(k-1)]x^TSx$. The specific five-person formula in Equation~\eqref{eq:opt} uses $k=5$.
+\end{document}

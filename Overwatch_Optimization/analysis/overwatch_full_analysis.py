@@ -1,0 +1,226 @@
+from pathlib import Path
+import unicodedata
+import itertools
+import numpy as np
+import pandas as pd
+
+# ==================================================
+# 1. Define file paths
+# ==================================================
+
+ROOT = Path(__file__).resolve().parent.parent
+
+DATA = ROOT / "data"
+OUTPUT = ROOT / "output"
+
+OUTPUT.mkdir(parents=True, exist_ok=True)
+
+# ==================================================
+# 2. Import datasets
+# ==================================================
+
+individual = pd.read_csv(DATA / "hero_win_rates.csv")
+pairs = pd.read_csv(DATA / "counterwatch_pairs_all.csv")
+
+# ==================================================
+# 3. Normalize hero names
+# ==================================================
+
+def normalize_name(name):
+    name = unicodedata.normalize("NFKD", name)
+    name = name.encode("ascii", "ignore").decode("ascii")
+    return "".join(c for c in name.lower() if c.isalnum())
+
+# ==================================================
+# 4. Establish hero indexing
+# ==================================================
+
+role_order = ["Tank", "Damage", "Support"]
+
+individual["role"] = pd.Categorical(
+    individual["role"],
+    categories=role_order,
+    ordered=True
+)
+
+individual = individual.sort_values(
+    ["role", "hero"]
+).reset_index(drop=True)
+
+heroes = individual["hero"].tolist()
+roles = individual["role"].tolist()
+
+n = len(heroes)
+
+idx = {
+    normalize_name(hero): i
+    for i, hero in enumerate(heroes)
+}
+
+# ==================================================
+# 5. Construct individual performance vector b
+# ==================================================
+
+b = individual["win_rate"].to_numpy(dtype=float)
+
+# ==================================================
+# 6. Construct pairwise win rate matrix W
+# ==================================================
+
+W = np.zeros((n, n))
+
+observed = np.zeros((n, n), dtype=bool)
+
+for row in pairs.itertuples(index=False):
+
+    i = idx[normalize_name(row.hero_1)]
+    j = idx[normalize_name(row.hero_2)]
+
+    if i == j or observed[i, j]:
+        raise ValueError("Invalid or duplicate hero pairing.")
+
+    W[i, j] = row.shrunk_win_rate
+    W[j, i] = row.shrunk_win_rate
+
+    observed[i, j] = True
+    observed[j, i] = True
+
+# ==================================================
+# 7. Construct synergy matrix S
+# ==================================================
+
+S = np.zeros((n, n))
+
+for i in range(n):
+    for j in range(i + 1, n):
+
+        synergy = W[i, j] - (b[i] + b[j]) / 2
+
+        S[i, j] = synergy
+        S[j, i] = synergy
+
+# ==================================================
+# 8. Define role index sets
+# ==================================================
+
+T = [i for i in range(n) if roles[i] == "Tank"]
+D = [i for i in range(n) if roles[i] == "Damage"]
+H = [i for i in range(n) if roles[i] == "Support"]
+
+# ==================================================
+# 9. Validate vector and matrices
+# ==================================================
+
+assert n == 54
+assert len(idx) == 54
+
+assert len(T) == 15
+assert len(D) == 23
+assert len(H) == 16
+
+assert b.shape == (54,)
+assert W.shape == (54, 54)
+assert S.shape == (54, 54)
+
+assert np.all((b >= 0) & (b <= 1))
+assert np.all((W >= 0) & (W <= 1))
+
+assert observed.sum() // 2 == 1431
+
+assert np.allclose(W, W.T)
+assert np.allclose(S, S.T)
+
+assert np.allclose(np.diag(S), 0)
+
+# ==================================================
+# 10. Export mathematical quantities
+# ==================================================
+
+individual["index"] = np.arange(1, n + 1)
+
+individual[["index", "hero", "role", "win_rate"]].to_csv(
+    OUTPUT / "individual_performance_vector.csv",
+    index=False
+)
+
+pd.DataFrame(
+    W, index=heroes, columns=heroes
+).to_csv(OUTPUT / "pairwise_winrate_matrix.csv")
+
+pd.DataFrame(
+    S, index=heroes, columns=heroes
+).to_csv(OUTPUT / "synergy_matrix.csv")
+
+# ==================================================
+# 11. Display results
+# ==================================================
+
+print("Number of heroes:", n)
+
+print("\nRole counts:")
+print("Tank:", len(T))
+print("Damage:", len(D))
+print("Support:", len(H))
+
+print("\nDimensions:")
+print("b:", b.shape)
+print("W:", W.shape)
+print("S:", S.shape)
+
+print("\nIndividual performance vector:")
+print(b)
+
+print("\nSynergy matrix:")
+print(S)
+
+print("\nS is symmetric:", np.allclose(S, S.T))
+print("S has zero diagonal:", np.allclose(np.diag(S), 0))
+
+print("\nAll validation checks passed.")
+print("Files saved to:", OUTPUT)
+
+# ==================================================
+# 12. Define objective function P(x)
+# ==================================================
+
+def P(x):
+    individual = b.T @ x
+    synergy = 0.5 * x.T @ S @ x
+
+    return individual + synergy
+
+# ==================================================
+# 13. Evaluate an example team composition
+# ==================================================
+
+team = ["Reinhardt", "Reaper", "Genji", "Ana", "Mercy"]
+
+# Construct binary selection vector x
+x = np.zeros(n, dtype=int)
+
+for hero in team:
+    i = idx[normalize_name(hero)]
+    x[i] = 1
+
+# Verify role constraints
+assert sum(x[T]) == 1
+assert sum(x[D]) == 2
+assert sum(x[H]) == 2
+
+# Calculate individual and synergy contributions
+individual_score = b.T @ x
+synergy_score = 0.5 * x.T @ S @ x
+total_score = P(x)
+
+# Display results
+print("\n--- Example Team Composition ---")
+
+for hero in team:
+    print(hero)
+
+print("\nSelection vector x:")
+print(x)
+
+print(f"\nIndividual score: {individual_score:.6f}")
+print(f"Synergy score:    {synergy_score:.6f}")
+print(f"Total score:      {total_score:.6f}")
