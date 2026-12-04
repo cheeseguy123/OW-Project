@@ -239,3 +239,101 @@ for a in a_values:
         f"Synergy = {weighted_synergy:+.6f} | "
         f"P(x) = {total_score:.6f}"
     )
+    
+# ==================================================
+# 14. Determine synergy constant a using
+#     the standard deviation method
+# ==================================================
+
+# Store all feasible team compositions
+teams = []
+
+# Store individual and synergy contributions
+B_values = []
+C_values = []
+
+# --------------------------------------------------
+# 14.1 Enumerate all feasible teams
+# --------------------------------------------------
+
+for tank in T:
+    for damage in itertools.combinations(D, 2):
+        for support in itertools.combinations(H, 2):
+
+            team = (tank, *damage, *support)
+
+            # Individual contribution: b^T x
+            B = sum(b[i] for i in team)
+
+            # Synergy contribution: (1/2) x^T S x
+            C = sum(
+                S[i, j]
+                for i, j in itertools.combinations(team, 2)
+            )
+
+            # Store results
+            teams.append(team)
+            B_values.append(B)
+            C_values.append(C)
+
+# Convert results into NumPy arrays
+teams = np.array(teams, dtype=int)
+B_values = np.array(B_values)
+C_values = np.array(C_values)
+
+# Verify number of feasible compositions
+assert len(teams) == 455400
+
+# --------------------------------------------------
+# 14.2 Calculate population standard deviations
+# --------------------------------------------------
+
+sigma_B = np.std(B_values)
+sigma_C = np.std(C_values)
+
+# Prevent division by zero
+if sigma_C == 0:
+    raise ValueError("Synergy standard deviation is zero.")
+
+# --------------------------------------------------
+# 14.3 Determine synergy constant
+# --------------------------------------------------
+
+a_star = sigma_B / sigma_C
+
+# --------------------------------------------------
+# 14.4 Verify weighted standard deviation
+# --------------------------------------------------
+
+sigma_weighted_C = np.std(a_star * C_values)
+
+assert np.isclose(sigma_B, sigma_weighted_C)
+
+# --------------------------------------------------
+# 14.5 Display results
+# --------------------------------------------------
+
+print("\n--- Synergy Constant Investigation ---")
+
+print(f"Feasible teams: {len(teams):,}")
+
+print("\nIndividual contribution statistics:")
+print(f"Mean:               {np.mean(B_values):.6f}")
+print(f"Minimum:            {np.min(B_values):.6f}")
+print(f"Maximum:            {np.max(B_values):.6f}")
+print(f"Standard deviation: {sigma_B:.6f}")
+
+print("\nSynergy contribution statistics:")
+print(f"Mean:               {np.mean(C_values):.6f}")
+print(f"Minimum:            {np.min(C_values):.6f}")
+print(f"Maximum:            {np.max(C_values):.6f}")
+print(f"Standard deviation: {sigma_C:.6f}")
+
+print("\nCalculated synergy constant:")
+print(f"a = {a_star:.6f}")
+
+print("\nStandard deviation verification:")
+print(f"Individual:       {sigma_B:.6f}")
+print(f"Weighted synergy: {sigma_weighted_C:.6f}")
+
+print("\nStandard deviation method completed.")
