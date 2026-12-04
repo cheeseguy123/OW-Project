@@ -1,0 +1,16 @@
+# Python virtual environment
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Original demonstration project
+original_demo/
+
+# VS Code settings
+.vscode/
+
+# Temporary system files
+.DS_Store
+Thumbs.db

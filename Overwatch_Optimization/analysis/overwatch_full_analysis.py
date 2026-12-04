@@ -183,9 +183,9 @@ print("Files saved to:", OUTPUT)
 # 12. Define objective function P(x)
 # ==================================================
 
-def P(x):
+def P(x, a = 1.0):
     individual = b.T @ x
-    synergy = 0.5 * x.T @ S @ x
+    synergy = (a / 2) * x.T @ S @ x
 
     return individual + synergy
 
@@ -207,12 +207,11 @@ assert sum(x[T]) == 1
 assert sum(x[D]) == 2
 assert sum(x[H]) == 2
 
-# Calculate individual and synergy contributions
+# Calculate unweighted contributions
 individual_score = b.T @ x
 synergy_score = 0.5 * x.T @ S @ x
-total_score = P(x)
 
-# Display results
+# Display selected team
 print("\n--- Example Team Composition ---")
 
 for hero in team:
@@ -221,6 +220,22 @@ for hero in team:
 print("\nSelection vector x:")
 print(x)
 
-print(f"\nIndividual score: {individual_score:.6f}")
-print(f"Synergy score:    {synergy_score:.6f}")
-print(f"Total score:      {total_score:.6f}")
+print(f"\nIndividual contribution: {individual_score:.6f}")
+print(f"Unweighted synergy:      {synergy_score:.6f}")
+
+# Evaluate performance for different values of a
+a_values = [0, 0.5, 1, 2, 5, 10]
+
+print("\n--- Effect of Synergy Constant ---")
+
+for a in a_values:
+
+    weighted_synergy = a * synergy_score
+    total_score = P(x, a)
+
+    print(
+        f"a = {a:5.1f} | "
+        f"Individual = {individual_score:.6f} | "
+        f"Synergy = {weighted_synergy:+.6f} | "
+        f"P(x) = {total_score:.6f}"
+    )
