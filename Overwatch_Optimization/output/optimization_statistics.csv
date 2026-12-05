@@ -1,0 +1,13 @@
+statistic,value
+feasible_teams,455400.0
+exhaustive_improvement_percent,2.5461004319271274
+greedy_improvement_percent,1.7480919898852925
+greedy_absolute_gap,0.019861989165268934
+greedy_relative_gap_percent,0.7781948203594289
+greedy_percentage_of_optimum,99.22180517964057
+greedy_rank,535.0
+greedy_percentile,99.88252086078172
+greedy_candidate_evaluations,169.0
+exhaustive_team_evaluations,455400.0
+individual_exhaustive_shared_heroes,1.0
+greedy_exhaustive_shared_heroes,0.0

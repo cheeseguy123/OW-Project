@@ -1,0 +1,6 @@
+rank,tank,damage_1,damage_2,support_1,support_2,individual_performance,unweighted_synergy,weighted_synergy,performance_score
+1,D.Va,Pharah,Venture,Brigitte,Lúcio,2.563,-0.021368448714379373,-0.010684224357189687,2.5523157756428105
+2,D.Va,Pharah,Venture,Jetpack Cat,Lúcio,2.513,0.07810626302778911,0.03905313151389456,2.5520531315138943
+3,Junker Queen,Pharah,Vendetta,Lúcio,Sombra,2.623,-0.14202560230361672,-0.07101280115180836,2.5519871988481917
+4,Junker Queen,Pharah,Vendetta,Mercy,Sombra,2.604,-0.10500120879100483,-0.052500604395502415,2.551499395604498
+5,Junker Queen,Pharah,Vendetta,Brigitte,Lúcio,2.655,-0.20944631223489957,-0.10472315611744978,2.55027684388255

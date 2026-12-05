@@ -1,0 +1,55 @@
+hero_index,hero,role,individual_only,exhaustive,greedy
+1,D.Mon,Tank,0,0,0
+2,D.Va,Tank,0,1,0
+3,Domina,Tank,0,0,1
+4,Doomfist,Tank,0,0,0
+5,Hazard,Tank,0,0,0
+6,Junker Queen,Tank,1,0,0
+7,Mauga,Tank,0,0,0
+8,Orisa,Tank,0,0,0
+9,Ramattra,Tank,0,0,0
+10,Reinhardt,Tank,0,0,0
+11,Roadhog,Tank,0,0,0
+12,Sigma,Tank,0,0,0
+13,Winston,Tank,0,0,0
+14,Wrecking Ball,Tank,0,0,0
+15,Zarya,Tank,0,0,0
+16,Anran,Damage,0,0,0
+17,Ashe,Damage,0,0,0
+18,Bastion,Damage,0,0,0
+19,Cassidy,Damage,0,0,0
+20,Echo,Damage,0,0,0
+21,Emre,Damage,0,0,0
+22,Freja,Damage,0,0,0
+23,Genji,Damage,0,0,0
+24,Hanzo,Damage,0,0,0
+25,Junkrat,Damage,0,0,0
+26,Mei,Damage,0,0,0
+27,Pharah,Damage,0,1,0
+28,Reaper,Damage,0,0,0
+29,Shion,Damage,0,0,0
+30,Sierra,Damage,0,0,0
+31,Sojourn,Damage,0,0,0
+32,Soldier: 76,Damage,0,0,0
+33,Symmetra,Damage,0,0,1
+34,Torbjörn,Damage,1,0,1
+35,Tracer,Damage,0,0,0
+36,Vendetta,Damage,1,0,0
+37,Venture,Damage,0,1,0
+38,Widowmaker,Damage,0,0,0
+39,Ana,Support,0,0,0
+40,Baptiste,Support,0,0,0
+41,Brigitte,Support,1,1,0
+42,Doctrine,Support,0,0,0
+43,Illari,Support,0,0,1
+44,Jetpack Cat,Support,0,0,0
+45,Juno,Support,0,0,0
+46,Kiriko,Support,0,0,0
+47,Lifeweaver,Support,0,0,0
+48,Lúcio,Support,0,1,0
+49,Mercy,Support,0,0,0
+50,Mizuki,Support,0,0,1
+51,Moira,Support,0,0,0
+52,Sombra,Support,0,0,0
+53,Wuyang,Support,0,0,0
+54,Zenyatta,Support,1,0,0

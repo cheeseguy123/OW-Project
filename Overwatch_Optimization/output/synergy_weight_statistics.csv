@@ -1,0 +1,12 @@
+statistic,value
+individual_mean,2.5096119565217396
+individual_minimum,2.313
+individual_maximum,2.723
+individual_standard_deviation,0.054848332461198204
+synergy_mean,-0.019155578137372738
+synergy_minimum,-0.5047644511309715
+synergy_maximum,0.41096360049128455
+synergy_standard_deviation,0.11195746001985647
+calculated_synergy_weight,0.48990332981357787
+final_synergy_weight,0.5
+final_weighted_synergy_standard_deviation,0.055978730009928236

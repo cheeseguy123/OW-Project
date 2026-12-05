@@ -1,0 +1,16 @@
+method,hero_index,hero,role,individual_win_rate
+Individual-only,6,Junker Queen,Tank,0.5379999999999999
+Individual-only,34,Torbjörn,Damage,0.565
+Individual-only,36,Vendetta,Damage,0.544
+Individual-only,41,Brigitte,Support,0.534
+Individual-only,54,Zenyatta,Support,0.542
+Exhaustive,2,D.Va,Tank,0.45799999999999996
+Exhaustive,27,Pharah,Damage,0.524
+Exhaustive,37,Venture,Damage,0.532
+Exhaustive,41,Brigitte,Support,0.534
+Exhaustive,48,Lúcio,Support,0.515
+Greedy,3,Domina,Tank,0.535
+Greedy,33,Symmetra,Damage,0.5429999999999999
+Greedy,34,Torbjörn,Damage,0.565
+Greedy,43,Illari,Support,0.514
+Greedy,50,Mizuki,Support,0.506
